@@ -7,11 +7,9 @@ const todoKeys = {
 };
 
 const body = document.body;
-const form = document.querySelector(".form");
-const input = document.querySelector(".input");
+const formElement = document.querySelector(".form");
+const InputElement = document.querySelector(".input");
 const todosContainer = document.querySelector(".todos");
-const buttonComplete = document.querySelector(".button-complete");
-const buttonDelete = document.querySelector(".button-delete");
 
 const todos = [];
 
@@ -31,26 +29,6 @@ const createTodo = (todos, text) => {
   return newTodo;
 };
 
-const createTodoElement = text => {
-  const todoItem = document.createElement("li");
-  todoItem.classList.add("todo");
-
-  todoItem.innerHTML = ` <div class="todo-text">${text}</div>
-           <div class="todo-actions">
-             <button class="button-complete button">&#10004;</button>
-             <button class="button-delete button">&#10006;</button>
-           </div>`;
-
-  todosContainer.append(todoItem);
-
-  return todoItem;
-};
-
-const handleCreateTodo = (todos, text) => {
-  createTodo(todos, text);
-  createTodoElement(text);
-};
-
 const completeTodoById = (todos, todoId) => {
   const todo = todos.find(todo => todo[todoKeys.id] === todoId);
 
@@ -63,6 +41,36 @@ const completeTodoById = (todos, todoId) => {
   return todo;
 };
 
+const createTodoElement = todo => {
+  const todoItem = document.createElement("li");
+  todoItem.classList.add("todo");
+  todoItem.dataset.id = todo[todoKeys.id];
+  todoItem.innerHTML = ` <div class="todo-text">${todo[todoKeys.text]}</div>
+           <div class="todo-actions">
+             <button class="button-complete button">&#10004;</button>
+             <button class="button-delete button">&#10006;</button>
+           </div>`;
+
+  return todoItem;
+};
+
+const handleCreateTodo = (todos, text) => {
+  const todo = createTodo(todos, text);
+  const todoElement = createTodoElement(todo);
+
+  todosContainer.prepend(todoElement);
+};
+
+formElement.addEventListener("submit", event => {
+  event.preventDefault();
+
+  const text = InputElement.value.trim();
+  if (!text) return;
+
+  handleCreateTodo(todos, text);
+  InputElement.value = "";
+});
+
 const deleteTodoById = (todos, todoId) => {
   const todoIndex = todos.findIndex(todo => todo[todoKeys.id] === todoId);
   if (todoIndex === -1) {
@@ -73,10 +81,19 @@ const deleteTodoById = (todos, todoId) => {
   return todos;
 };
 
-// При помощи метода querySelector получаем элементы .form, .input и .todos
-// Создаем функцию createTodoElement(text), которая будет создавать todo в виде разметки
-// Создаем функцию handleCreateTodo(todos, text), которая будет вызывать createTodo и createTodoElement
+todosContainer.addEventListener("click", ({target}) => {
+  const todo = target.closest(".todo");
+  const todoId = Number(todo.dataset.id);
 
-console.log(createTodoElement("text"));
-handleCreateTodo(todos, "купить помидоры");
-console.log(createTodo(todos, "купить помидоры"))
+  if (!todo) return;
+
+  if (target.matches(".button-complete")) {
+    completeTodoById(todos, todoId);
+    todo.classList.toggle("completed");
+  }
+
+  if (target.matches(".button-delete")) {
+    deleteTodoById(todos, todoId);
+    todo.remove();
+  }
+});
